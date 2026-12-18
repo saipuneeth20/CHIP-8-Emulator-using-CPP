@@ -1,0 +1,19 @@
+# Compiled files
+*.o
+*.obj
+*.exe
+*.dll
+
+# Build directories
+build/
+cmake-build-*/
+
+# IDE files
+.vs/
+.vscode/
+
+# Debug files
+*.pdb
+*.ilk
+# ROM files
+/roms/
