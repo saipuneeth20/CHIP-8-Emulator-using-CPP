@@ -15,7 +15,10 @@ private:
     std::array<std::array<std::uint8_t, 64> , 32>frameBuffer ={};
     std::array<std::uint8_t , 16>keypad ={}; 
 public:
-Chip8():pc(0x200){}
+Chip8();
 bool loadROM(const std::string& path);
+void loadFont();
+std::uint8_t readMemory(std::uint16_t address) const;
+void reset();
 };
 

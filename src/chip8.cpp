@@ -31,6 +31,7 @@ constexpr std::array<std::uint8_t , 80>fontSet =
 Chip8::Chip8(): pc(0x200)
 {
     loadFont();
+    reset();
 }
 //loading the fontset to the memory at the address - 0x50
 void Chip8::loadFont()
@@ -85,3 +86,22 @@ std::uint8_t Chip8::readMemory(std::uint16_t address) const
     }
     return memory[address];
 }
+//reset function defination
+void Chip8::reset()
+{
+    memory.fill(0);
+    stack.fill(0);
+    registers.fill(0); 
+    pc={0x200};
+    i={};
+    sp={};
+    delayTimer={};
+    soundTimer={};
+    keypad.fill(0);
+    for(int i =0 ; i<32 ; i++ ){
+        frameBuffer[i].fill(0);
+    }
+    //loading the fontset to the memory at the address - 0x50
+    loadFont();
+}
+

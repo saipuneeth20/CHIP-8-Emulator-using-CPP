@@ -8,5 +8,14 @@ int main(){
         else {
             std::cout<<"ROM loading failed!!";
         }
+    std::cout<<'\n'<< std::hex << static_cast<unsigned int>(chip8.readMemory(0x050));
+    std::cout<<'\n'<< std::hex << static_cast<unsigned int>(chip8.readMemory(0x051));
+    std::cout<<'\n'<< std::hex << static_cast<unsigned int>(chip8.readMemory(0x055));
+    std::cout<<'\n'<< std::hex << static_cast<unsigned int>(chip8.readMemory(0x200));
+    chip8.reset();
+    std::cout<<'\n'<< std::hex << static_cast<unsigned int>(chip8.readMemory(0x050));
+    std::cout<<'\n'<< std::hex << static_cast<unsigned int>(chip8.readMemory(0x051));
+    std::cout<<'\n'<< std::hex << static_cast<unsigned int>(chip8.readMemory(0x055));
+    std::cout<<'\n'<< std::hex << static_cast<unsigned int>(chip8.readMemory(0x200));
     return 0;
 }
