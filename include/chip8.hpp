@@ -1,6 +1,7 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <random>
 
 class Chip8{
 private:
@@ -14,11 +15,18 @@ private:
     std::uint8_t soundTimer = {};
     std::array<std::array<std::uint8_t, 64> , 32>frameBuffer ={};
     std::array<std::uint8_t , 16>keypad ={}; 
+    std::mt19937 gen;
+    void loadFont();
 public:
 Chip8();
 bool loadROM(const std::string& path);
-void loadFont();
+void writeMemory(std::uint16_t address, std::uint8_t value);
 std::uint8_t readMemory(std::uint16_t address) const;
+std::uint16_t fetchOpcode();
+std::uint8_t getRegister(std::uint8_t index)const;
+void executeOpcode(std::uint16_t opcode);
+void cycle();
 void reset();
 };
 
+                    
