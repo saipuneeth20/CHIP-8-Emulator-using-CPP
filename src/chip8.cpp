@@ -133,15 +133,25 @@ std::uint8_t Chip8::getRegister(std::uint8_t index )const
 {
     return registers[index];
 }
+//set the index register value.
+void Chip8::setIndexRegister(std::uint16_t value)
+{
+    i = value;
+}
+//get the register value.
+std::uint16_t Chip8::getIndexRegister()const
+{
+    return i;
+}
 //identifies the instruction and performs the corresponding operation.
 void Chip8::executeOpcode(std::uint16_t opcode)
 {
-    std::uint8_t instruction = opcode >> 12 & 0x0f;
+    std::uint8_t instruction = opcode >> 12 & 0x0f; // 6xnn
     std::uint8_t x = opcode >> 8 & 0x0f;
     std::uint8_t y = opcode >> 4 & 0x0f ;
     std::uint8_t nn = opcode & 0xff;
     std::uint16_t nnn = opcode & 0xfff;
-    std::uint8_t n = opcode & 0x0f;
+    std::uint8_t n = opcode & 0x0f; 
     switch(instruction)
     {
     case(0x06)://Set register VX to the immediate value NN.
@@ -287,38 +297,39 @@ void Chip8::executeOpcode(std::uint16_t opcode)
         }
         frameBuffer[ycordinate][xcordinate] = frameBuffer[ycordinate][xcordinate] ^1;
     }}}break;}
-    case(0x0e):
-        switch (nn)
+    case (0x0E):
+    switch (nn)
+    {
+        case 0x9E: // Skip next instruction if key VX is pressed.
         {
-        case(0x9e):
+            std::size_t index = registers[x];
+
+            if (index >= keypad.size())
+                throw std::runtime_error("Keypad index out of bounds!");
+
+            if (keypad[index] == 1)
+                pc += 2;
+
+            break;
+        }
+
+        case 0xA1: // Skip next instruction if key VX is not pressed.
         {
-        std::size_t index = registers[x];
-        if (index<keypad.size())
-        {   
-        if(keypad[index]==1){
-        pc+= 2;
+            std::size_t index = registers[x];
+
+            if (index >= keypad.size())
+                throw std::runtime_error("Keypad index out of bounds!");
+
+            if (keypad[index] == 0)
+                pc += 2;
+
+            break;
         }
-        }
-        else
-        {
-        throw std::runtime_error("keypad out of bounds!");
-        }
-        break;}
-        case(0xa1):
-        {
-        std::size_t index = registers[x];
-        if (index<keypad.size())
-        {
-        if(keypad[index]==0){
-        pc+= 2;
-        }
-        }
-        else
-        {
-        throw std::runtime_error("keypad out of bounds!");
-        }
-        break;}
-        }
+
+        default:
+            throw std::runtime_error("Invalid opcode: EXNN family!");
+    }
+
     break;
     case(0x0f):
         switch(nn)
@@ -368,7 +379,7 @@ void Chip8::executeOpcode(std::uint16_t opcode)
         writeMemory(i+2,single);
         break;}
         case(0x55)://Store registers V0 through Vx
-        if(static_cast<std::uint32_t>(i)+(x+1)>=4096){throw std::runtime_error("unable to store/write registers : out of bounds!");}
+        if(static_cast<std::uint32_t>(i)+(x+1)>4096){throw std::runtime_error("unable to store/write registers : out of bounds!");}
         for(int li =0 ; li<=x ; li++)
         {
             writeMemory(i,registers[li]);
@@ -385,8 +396,13 @@ void Chip8::executeOpcode(std::uint16_t opcode)
         break;
         default:
         throw std::runtime_error("Invalid Opcode : FXNN family!");
-        }      
+        }
+    break;   
     default:
     throw std::runtime_error("Invalid/unsupported opcode!");
     }   
 } 
+const std::array<std::array<std::uint8_t, 64>, 32>& Chip8::getFrameBuffer()const
+{
+    return frameBuffer;
+}

@@ -1,8 +1,8 @@
+#pragma once
 #include <array>
 #include <cstdint>
 #include <string>
 #include <random>
-
 class Chip8{
 private:
     std::array<std::uint8_t, 4096> memory = {};
@@ -19,11 +19,14 @@ private:
     void loadFont();
 public:
 Chip8();
+void setIndexRegister(std::uint16_t value);
+std::uint16_t getIndexRegister()const;
 bool loadROM(const std::string& path);
 void writeMemory(std::uint16_t address, std::uint8_t value);
 std::uint8_t readMemory(std::uint16_t address) const;
-std::uint16_t fetchOpcode();
 std::uint8_t getRegister(std::uint8_t index)const;
+const std::array<std::array<std::uint8_t, 64>, 32>& getFrameBuffer()const;
+std::uint16_t fetchOpcode();
 void executeOpcode(std::uint16_t opcode);
 void cycle();
 void reset();
