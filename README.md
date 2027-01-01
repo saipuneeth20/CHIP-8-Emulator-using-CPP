@@ -58,7 +58,7 @@ sudo apt install build-essential libsdl2-dev
 Clone the repository and navigate into the project directory.
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone <saipuneeth20>
 cd CHIP-8
 ```
 
