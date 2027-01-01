@@ -3,17 +3,24 @@
 *.obj
 *.exe
 *.dll
+*.pdb
+*.ilk
 
 # Build directories
 build/
 cmake-build-*/
 
-# IDE files
-.vs/
-.vscode/
+# Linux executable
+/chip8
 
-# Debug files
-*.pdb
-*.ilk
+# IDE-specific files
+.vs/
+.vscode/*
+!.vscode/c_cpp_properties.json
+
 # ROM files
 /roms/
+
+# Operating system files
+.DS_Store
+Thumbs.db

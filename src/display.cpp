@@ -1,60 +1,177 @@
 #include "../include/display.hpp"
 #include <stdexcept>
 #include <iostream>
+#include <string>
+void Display::audioCallback(
+    void* userdata,
+    Uint8* stream,
+    int length)
+{
+    Display* display = static_cast<Display*>(userdata);
+
+    float* samples = reinterpret_cast<float*>(stream);
+
+    constexpr float frequency = 440.0f;
+    constexpr float sampleRate = 44100.0f;
+    constexpr float amplitude = 0.15f;
+
+    int sampleCount = length / sizeof(float);
+
+    for (int i = 0; i < sampleCount; i++)
+    {
+        if (display->soundActive.load())
+        {
+            samples[i] = (display->audioPhase < 0.5f)
+                ? amplitude : -amplitude;
+
+            display->audioPhase += frequency / sampleRate;
+
+            if (display->audioPhase >= 1.0f)
+            {
+                display->audioPhase -= 1.0f;
+            }
+        }
+        else
+        {
+            samples[i] = 0.0f;
+            display->audioPhase = 0.0f;
+        }
+    }
+}
 //Constructor Initialisation.
 Display::Display()
 {
-    if(SDL_Init(SDL_INIT_VIDEO)!=0)
+    // Initialise SDL video and audio.
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0)
     {
         throw std::runtime_error(SDL_GetError());
     }
-    window = SDL_CreateWindow
-    ("Chip-8 Emulator",
-    SDL_WINDOWPOS_CENTERED,
-    SDL_WINDOWPOS_CENTERED,
-    640,320,
-    SDL_WINDOW_SHOWN);
-    std::cout<<'\n'<<"SDL window created successfully!";
-    if(window !=nullptr)
+
+    // Create window.
+    window = SDL_CreateWindow(
+        "Chip-8 Emulator",
+        SDL_WINDOWPOS_CENTERED,
+        SDL_WINDOWPOS_CENTERED,
+        640, 320,
+        SDL_WINDOW_SHOWN
+    );
+
+    // Create renderer.
+    if (window != nullptr)
     {
-    renderer = SDL_CreateRenderer
-    (window,-1,SDL_RENDERER_SOFTWARE);
-    std::cout<<'\n'<<"SDL renderer created successfully!";
-    if(renderer!=nullptr)
+        renderer = SDL_CreateRenderer(
+            window, -1, SDL_RENDERER_SOFTWARE
+        );
+    }
+
+    // Create texture.
+    if (renderer != nullptr)
     {
-    texture = SDL_CreateTexture
-    (renderer,SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_STREAMING,64,32);
-    std::cout<<'\n'<<"SDL texture created successfully!";
+        texture = SDL_CreateTexture(
+            renderer,
+            SDL_PIXELFORMAT_RGBA8888,
+            SDL_TEXTUREACCESS_STREAMING,
+            64, 32
+        );
     }
-    }
-    if(window == nullptr || renderer == nullptr||texture == nullptr)
+
+    // Validate graphics resources.
+    if (window == nullptr || renderer == nullptr || texture == nullptr)
     {
         std::string error = SDL_GetError();
+
         SDL_DestroyTexture(texture);
         SDL_DestroyRenderer(renderer);
         SDL_DestroyWindow(window);
-        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+
+        texture = nullptr;
+        renderer = nullptr;
+        window = nullptr;
+
+        SDL_Quit();
         throw std::runtime_error(error);
     }
+
+    std::cout << "\nSDL graphics initialized successfully!";
+
+    // Configure audio.
+    SDL_AudioSpec desired = {};
+    desired.freq = 44100;
+    desired.format = AUDIO_F32SYS;
+    desired.channels = 1;
+    desired.samples = 1024;
+    desired.callback = audioCallback;
+    desired.userdata = this;
+
+    // Open audio device.
+    audioDevice = SDL_OpenAudioDevice(
+        nullptr, 0, &desired, nullptr, 0
+    );
+
+    if (audioDevice == 0)
+    {
+        std::string error = SDL_GetError();
+
+        std::cerr << "\nSDL audio initialization failed: "
+                << error << '\n';
+
+        SDL_DestroyTexture(texture);
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+
+        texture = nullptr;
+        renderer = nullptr;
+        window = nullptr;
+
+        SDL_Quit();
+        throw std::runtime_error(error);
+    }
+
+std::cout << "\nSDL audio initialized successfully!";
+std::cout << "\nAudio device ID: " << audioDevice << '\n';
+
+SDL_PauseAudioDevice(audioDevice, 0);
+    // Start audio device.
+    SDL_PauseAudioDevice(audioDevice, 0);
+
+    std::cout << "\nSDL audio initialized successfully!";
 }
 Display::~Display()
 {
-    if(texture!=nullptr)
+    if (audioDevice != 0)
     {
-    SDL_DestroyTexture(texture);
-    texture = nullptr;
+        SDL_PauseAudioDevice(audioDevice, 1);
+        SDL_CloseAudioDevice(audioDevice);
+        audioDevice = 0;
+    }
+    if (texture != nullptr)
+    {
+        SDL_DestroyTexture(texture);
+        texture = nullptr;
     }
     if (renderer != nullptr)
     {
-    SDL_DestroyRenderer(renderer);
-    renderer = nullptr;
+        SDL_DestroyRenderer(renderer);
+        renderer = nullptr;
     }
-    if(window != nullptr)
+    if (window != nullptr)
     {
-    SDL_DestroyWindow(window);
-    window = nullptr;
+        SDL_DestroyWindow(window);
+        window = nullptr;
     }
-    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    SDL_Quit();
+}
+void Display::setForegroundColor(const RGBA& color)
+{
+    foregroundColor = color;
+}
+void Display::setSoundActive(bool active)
+{
+    soundActive.store(active);
+}
+void Display::setBackgroundColor(const RGBA& color)
+{
+    backgroundColor = color;
 }
 void Display::render(const Chip8& chip8)
 {
@@ -74,11 +191,11 @@ void Display::render(const Chip8& chip8)
             std::uint32_t pixel;
             if (pixelValue == 0)
             {
-                pixel = SDL_MapRGBA(format, 0, 0, 0, 255);
+                pixel = SDL_MapRGBA(format, backgroundColor[0], backgroundColor[1], backgroundColor[2], backgroundColor[3]);
             }
             else
             {
-                pixel = SDL_MapRGBA(format, 255, 255, 255, 255);
+                pixel = SDL_MapRGBA(format, foregroundColor[0], foregroundColor[1], foregroundColor[2], foregroundColor[3]);
             }
             pixelBuffer[index] = pixel;
         }

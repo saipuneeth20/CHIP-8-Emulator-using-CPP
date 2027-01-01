@@ -128,6 +128,16 @@ void Chip8::cycle()
     pc +=2 ;
     executeOpcode(opcode);
 }
+//Timer implimentation
+void Chip8::updateTimers()
+{
+    if(delayTimer>0){--delayTimer;}
+    if(soundTimer>0){--soundTimer;}
+}
+std::uint8_t Chip8::getSoundTimer()const
+{
+    return soundTimer;
+}
 //return the register value.
 std::uint8_t Chip8::getRegister(std::uint8_t index )const
 {
@@ -151,7 +161,7 @@ void Chip8::executeOpcode(std::uint16_t opcode)
     std::uint8_t y = opcode >> 4 & 0x0f ;
     std::uint8_t nn = opcode & 0xff;
     std::uint16_t nnn = opcode & 0xfff;
-    std::uint8_t n = opcode & 0x0f; 
+    std::uint8_t n = opcode & 0x0f;
     switch(instruction)
     {
     case(0x06)://Set register VX to the immediate value NN.
@@ -405,4 +415,12 @@ void Chip8::executeOpcode(std::uint16_t opcode)
 const std::array<std::array<std::uint8_t, 64>, 32>& Chip8::getFrameBuffer()const
 {
     return frameBuffer;
+}
+void Chip8::setKeyState(std::uint8_t key, bool pressed)
+{
+    if(key<keypad.size())
+    {
+        keypad[key] = pressed ? 1 : 0;
+    }
+    else{throw std::out_of_range("Invalid CHIP-8 key");}
 }
